@@ -1,6 +1,6 @@
 /*
  * This file is auto-generated.  DO NOT MODIFY.
- * Using: out/host/linux-x86/bin/aidl --lang=cpp -Weverything -Wno-missing-permission-annotation -Werror --structured --version 2 --hash notfrozen --min_sdk_version current --log --ninja -d out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/staging/android/aidl/test/trunk/ITrunkStableTest.cpp.d -h out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/staging -Nsystem/tools/aidl/tests/trunk_stable_test system/tools/aidl/tests/trunk_stable_test/android/aidl/test/trunk/ITrunkStableTest.aidl
+ * Using: aidl --lang=cpp -Weverything -Wno-missing-permission-annotation -Werror --structured --version 2 --hash notfrozen --min_sdk_version current --log --ninja -d out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/staging/android/aidl/test/trunk/ITrunkStableTest.cpp.d -h out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-cpp-source/gen/staging -Nsystem/tools/aidl/tests/trunk_stable_test system/tools/aidl/tests/trunk_stable_test/android/aidl/test/trunk/ITrunkStableTest.aidl
  *
  * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
  * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
@@ -32,7 +32,7 @@ BpTrunkStableTest::BpTrunkStableTest(const ::android::sp<::android::IBinder>& _a
     : BpInterface<ITrunkStableTest>(_aidl_impl){
 }
 
-std::function<void(const BpTrunkStableTest::TransactionLog&)> BpTrunkStableTest::logFunc;
+[[clang::no_destroy]] std::function<void(const BpTrunkStableTest::TransactionLog&)> BpTrunkStableTest::logFunc;
 
 ::android::binder::Status BpTrunkStableTest::repeatParcelable(const ::android::aidl::test::trunk::ITrunkStableTest::MyParcelable& input, ::android::aidl::test::trunk::ITrunkStableTest::MyParcelable* _aidl_return) {
   ::android::Parcel _aidl_data;
@@ -636,9 +636,9 @@ int32_t BnTrunkStableTest::getInterfaceVersion() {
   return ITrunkStableTest::VERSION;
 }
 std::string BnTrunkStableTest::getInterfaceHash() {
-  return ITrunkStableTest::HASH;
+  return std::string(ITrunkStableTest::HASH);
 }
-std::function<void(const BnTrunkStableTest::TransactionLog&)> BnTrunkStableTest::logFunc;
+[[clang::no_destroy]] std::function<void(const BnTrunkStableTest::TransactionLog&)> BnTrunkStableTest::logFunc;
 }  // namespace trunk
 }  // namespace test
 }  // namespace aidl
@@ -797,7 +797,7 @@ ITrunkStableTest::BpMyCallback::BpMyCallback(const ::android::sp<::android::IBin
     : BpInterface<IMyCallback>(_aidl_impl){
 }
 
-std::function<void(const ITrunkStableTest::BpMyCallback::TransactionLog&)> ITrunkStableTest::BpMyCallback::logFunc;
+[[clang::no_destroy]] std::function<void(const ITrunkStableTest::BpMyCallback::TransactionLog&)> ITrunkStableTest::BpMyCallback::logFunc;
 
 ::android::binder::Status ITrunkStableTest::BpMyCallback::repeatParcelable(const ::android::aidl::test::trunk::ITrunkStableTest::MyParcelable& input, ::android::aidl::test::trunk::ITrunkStableTest::MyParcelable* _aidl_return) {
   ::android::Parcel _aidl_data;
@@ -1309,9 +1309,9 @@ int32_t ITrunkStableTest::BnMyCallback::getInterfaceVersion() {
   return IMyCallback::VERSION;
 }
 std::string ITrunkStableTest::BnMyCallback::getInterfaceHash() {
-  return IMyCallback::HASH;
+  return std::string(IMyCallback::HASH);
 }
-std::function<void(const ITrunkStableTest::BnMyCallback::TransactionLog&)> ITrunkStableTest::BnMyCallback::logFunc;
+[[clang::no_destroy]] std::function<void(const ITrunkStableTest::BnMyCallback::TransactionLog&)> ITrunkStableTest::BnMyCallback::logFunc;
 }  // namespace trunk
 }  // namespace test
 }  // namespace aidl

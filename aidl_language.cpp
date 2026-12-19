@@ -188,7 +188,7 @@ const std::vector<AidlAnnotation::Schema>& AidlAnnotation::AllSchemas() {
       {AidlAnnotation::Type::FIXED_SIZE,
        "FixedSize",
        CONTEXT_TYPE_STRUCTURED_PARCELABLE | CONTEXT_TYPE_UNION | CONTEXT_TYPE_PARAM,
-       {}},
+       {{"size", kIntType}, {"align", kIntType}}},
       {AidlAnnotation::Type::DESCRIPTOR,
        "Descriptor",
        CONTEXT_TYPE_INTERFACE,
@@ -287,6 +287,11 @@ struct ConstReferenceFinder : AidlVisitor {
 // - every parameter is known and has well-typed value.
 // - every required parameter is present.
 bool AidlAnnotation::CheckValid() const {
+  if (schema_.type == AidlAnnotation::Type::FIXED_SIZE && !parameters_.empty()) {
+    AIDL_ERROR(this) << "@FixedSize parameters are only allowed "
+                     << "in preprocessed files, not input files.";
+    return false;
+  }
   for (const auto& name_and_param : parameters_) {
     const std::string& param_name = name_and_param.first;
     const std::shared_ptr<AidlConstantValue>& param = name_and_param.second;
@@ -339,7 +344,7 @@ bool AidlAnnotation::CheckValid() const {
   // For @Enforce annotations, validates the expression.
   if (schema_.type == AidlAnnotation::Type::PERMISSION_ENFORCE) {
     auto expr = EnforceExpression();
-    if (!expr.ok()) {
+    if (!expr.has_value()) {
       AIDL_ERROR(this) << "Unable to parse @EnforcePermission annotation: " << expr.error();
       return false;
     }
@@ -504,6 +509,20 @@ bool AidlAnnotatable::IsFixedSize() const {
   return GetAnnotation(annotations_, AidlAnnotation::Type::FIXED_SIZE);
 }
 
+std::optional<int32_t> AidlAnnotatable::FixedSizeSize() const {
+  if (const auto* annotation = GetAnnotation(annotations_, AidlAnnotation::Type::FIXED_SIZE)) {
+    return annotation->ParamValue<int32_t>("size");
+  }
+  return std::nullopt;
+}
+
+std::optional<int32_t> AidlAnnotatable::FixedSizeAlign() const {
+  if (const auto* annotation = GetAnnotation(annotations_, AidlAnnotation::Type::FIXED_SIZE)) {
+    return annotation->ParamValue<int32_t>("align");
+  }
+  return std::nullopt;
+}
+
 std::optional<int> AidlAnnotatable::GetVersionSupportVersion() const {
   if (const auto* ann = GetAnnotation(annotations_, AidlAnnotation::Type::VERSION_SUPPORT)) {
     return ann->ParamValue<int32_t>("version");
@@ -546,7 +565,7 @@ std::unique_ptr<android::aidl::perm::Expression> AidlAnnotatable::EnforceExpress
   auto annot = GetAnnotation(annotations_, AidlAnnotation::Type::PERMISSION_ENFORCE);
   if (annot) {
     auto perm_expr = annot->EnforceExpression();
-    if (!perm_expr.ok()) {
+    if (!perm_expr.has_value()) {
       // This should have been caught during validation.
       AIDL_FATAL(this) << "Unable to parse @EnforcePermission annotation: " << perm_expr.error();
     }
@@ -1208,7 +1227,6 @@ bool AidlMethod::CheckValid(const AidlTypenames& typenames) const {
     return false;
   }
 
-  // TODO(b/156872582): Support it when ParcelableHolder supports every backend.
   if (GetType().GetName() == "ParcelableHolder") {
     AIDL_ERROR(this) << "ParcelableHolder cannot be a return type";
     return false;
@@ -1771,7 +1789,6 @@ bool AidlUnionDecl::CheckValid(const AidlTypenames& typenames) const {
   // now, visit self!
   bool success = true;
 
-  // TODO(b/170807936) do we need to allow ParcelableHolder in union?
   for (const auto& v : GetFields()) {
     if (v->GetType().GetName() == "ParcelableHolder") {
       AIDL_ERROR(*v) << "A union can't have a member of ParcelableHolder '" << v->GetName() << "'";

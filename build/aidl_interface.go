@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/google/blueprint"
+	"github.com/google/blueprint/pathtools"
 	"github.com/google/blueprint/proptools"
 
 	"android/soong/android"
@@ -61,8 +62,13 @@ func init() {
 	pctx.HostBinToolVariable("aidlCmd", "aidl")
 	pctx.SourcePathVariable("aidlToJniCmd", "system/tools/aidl/build/aidl_to_jni.py")
 	android.RegisterModuleType("aidl_interface", AidlInterfaceFactory)
+	android.PrePartialMutators(registerPrePartialMutators)
 	android.PreArchMutators(registerPreArchMutators)
 	android.PostDepsMutators(registerPostDepsMutators)
+}
+
+func registerPrePartialMutators(ctx android.RegisterMutatorsContext) {
+	ctx.BottomUp("aidlReverseDeps", aidlReverseDeps).UsesReverseDependencies()
 }
 
 func registerPreArchMutators(ctx android.RegisterMutatorsContext) {
@@ -78,6 +84,7 @@ func registerPostDepsMutators(ctx android.RegisterMutatorsContext) {
 // A marker struct for AIDL-generated library modules
 type AidlGeneratedModuleProperties struct {
 	Stability *string
+	Unstable  *bool
 }
 
 func (p *AidlGeneratedModuleProperties) PopulateIdeInfo(ctx android.BaseModuleContext, ideInfo *android.IdeInfo) {
@@ -93,14 +100,16 @@ func (p *AidlGeneratedModuleProperties) PopulateIdeInfo(ctx android.BaseModuleCo
 	if p.Stability != nil {
 		ideInfo.Aidl.Stability = *p.Stability
 	}
+	ideInfo.Aidl.Unstable = p.Unstable
 }
 
-func wrapLibraryFactory(factory func() android.Module, stability *string) func() android.Module {
+func wrapLibraryFactory(factory func() android.Module, stability *string, unstable *bool) func() android.Module {
 	return func() android.Module {
 		m := factory()
 		// put a marker struct for AIDL-generated modules
 		m.AddProperties(&AidlGeneratedModuleProperties{
 			Stability: stability,
+			Unstable:  unstable,
 		})
 		return m
 	}
@@ -368,6 +377,9 @@ type CommonNativeBackendProperties struct {
 
 	// Must be NDK libraries, for stable types.
 	Additional_shared_libraries []string
+
+	// List of header libraries to forward to native compilation.
+	Additional_header_libraries []string
 
 	// cflags to forward to native compilation. This is expected to be
 	// used more for AIDL compiler developers than being actually
@@ -732,6 +744,23 @@ func addImportedInterfaceDeps(ctx android.BottomUpMutatorContext, imports []stri
 		name, _ := parseModuleWithVersion(anImport)
 		ctx.AddDependency(ctx.Module(), importInterfaceDepTag{anImport: anImport}, name+aidlInterfaceSuffix)
 	}
+}
+
+func aidlReverseDeps(ctx android.BottomUpMutatorContext) {
+	if _, ok := ctx.Module().(*aidlInterface); ok {
+		if ctx.Module().Enabled(ctx) {
+			ctx.AddReverseDependency(ctx.Module(), nil, aidlMetadataSingletonName)
+		}
+	}
+	if _, ok := ctx.Module().(*aidlGenRule); ok {
+		if ctx.Module().Enabled(ctx) {
+			ctx.AddReverseDependency(ctx.Module(), nil, aidlMetadataSingletonName)
+		}
+	}
+	if ctx.ModuleName() == "droid" {
+		ctx.AddDependency(ctx.Module(), nil, aidlMetadataSingletonName)
+	}
+
 }
 
 // Run custom "Deps" mutator between AIDL modules created at LoadHook stage.
@@ -1164,7 +1193,7 @@ func aidlInterfaceHook(mctx android.DefaultableHookContext, i *aidlInterface) {
 
 	if unstable {
 		apiDirRoot := filepath.Join(aidlApiDir, i.ModuleBase.Name())
-		aidlDumps, _ := mctx.GlobWithDeps(filepath.Join(mctx.ModuleDir(), apiDirRoot, "**/*.aidl"), nil)
+		aidlDumps, _ := mctx.Glob(pathtools.GlobArgs{Pattern: filepath.Join(mctx.ModuleDir(), apiDirRoot, "**/*.aidl")})
 		if len(aidlDumps) != 0 {
 			mctx.PropertyErrorf("unstable", "The interface is configured as unstable, "+
 				"but API dumps exist under %q. Unstable interface cannot have dumps.", apiDirRoot)
@@ -1363,8 +1392,7 @@ func (i *aidlInterface) buildPreprocessed(ctx android.ModuleContext, version str
 }
 
 func (i *aidlInterface) DepsMutator(ctx android.BottomUpMutatorContext) {
-	ctx.AddReverseDependency(ctx.Module(), nil, aidlMetadataSingletonName)
-	ctx.AddHostToolDependencies("aidl")
+	ctx.AddHostToolDependencies("aidl", "bpmodify")
 }
 
 func AidlInterfaceFactory() android.Module {
@@ -1377,7 +1405,10 @@ func AidlInterfaceFactory() android.Module {
 }
 
 func createAidlIncludeDirPhony(ctx android.ModuleContext, dir string) android.Path {
-	return ctx.CreateNinjaPhonyOnce(fmt.Sprintf("aidl_include_dir_%s", strings.ReplaceAll(dir, "/", "_")), []string{
-		filepath.Join(dir, "**/*.aidl"),
+	return ctx.CreateNinjaPhonyOnce(android.CNPOArgs{
+		Name: fmt.Sprintf("aidl_include_dir_%s", strings.ReplaceAll(dir, "/", "_")),
+		Globs: []string{
+			filepath.Join(dir, "**/*.aidl"),
+		},
 	})
 }

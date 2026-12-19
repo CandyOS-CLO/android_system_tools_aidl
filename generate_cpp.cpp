@@ -389,8 +389,8 @@ void GenerateClientSource(CodeWriter& out, const AidlInterface& interface,
   out << "\n";
 
   if (options.GenLog()) {
-    out << "std::function<void(const " + q_name + "::TransactionLog&)> " << q_name
-        << "::logFunc;\n";
+    out << "[[clang::no_destroy]] std::function<void(const " + q_name + "::TransactionLog&)> "
+        << q_name << "::logFunc;\n";
     out << "\n";
   }
 
@@ -721,12 +721,12 @@ void GenerateServerSource(CodeWriter& out, const AidlInterface& interface,
   }
   if (!options.Hash().empty()) {
     out << "std::string " << q_name << "::" << kGetInterfaceHash << "() {\n"
-        << "  return " << i_name << "::HASH;\n"
+        << "  return std::string(" << i_name << "::HASH);\n"
         << "}\n";
   }
   if (options.GenLog()) {
-    out << "std::function<void(const " + q_name + "::TransactionLog&)> " << q_name
-        << "::logFunc;\n";
+    out << "[[clang::no_destroy]] std::function<void(const " + q_name + "::TransactionLog&)> "
+        << q_name << "::logFunc;\n";
   }
 
   LeaveNamespace(out, interface);
@@ -784,7 +784,7 @@ void GenerateClientClassDecl(CodeWriter& out, const AidlInterface& interface,
 
   if (options.GenLog()) {
     out << kTransactionLogStruct;
-    out << "static std::function<void(const TransactionLog&)> logFunc;\n";
+    out << "[[clang::no_destroy]] static std::function<void(const TransactionLog&)> logFunc;\n";
   }
   out.Dedent();
 
@@ -884,7 +884,7 @@ void GenerateServerClassDecl(CodeWriter& out, const AidlInterface& interface,
   }
   if (options.GenLog()) {
     out << kTransactionLogStruct;
-    out << "static std::function<void(const TransactionLog&)> logFunc;\n";
+    out << "[[clang::no_destroy]] static std::function<void(const TransactionLog&)> logFunc;\n";
   }
   out.Dedent();
   out << "};  // class " << bn_name << "\n\n";
@@ -1064,10 +1064,13 @@ void GenerateInterfaceClassDecl(CodeWriter& out, const AidlInterface& interface,
   }
   if (!options.Hash().empty()) {
     if (options.IsLatestUnfrozenVersion()) {
-      out << "static inline const std::string HASH = true ? \"" << options.PreviousHash()
-          << "\" : \"" << options.Hash() << "\";\n";
+      out << "__attribute__((visibility(\"hidden\"))) static inline constexpr std::string_view "
+             "HASH = true ? \""
+          << options.PreviousHash() << "\" : \"" << options.Hash() << "\";\n";
     } else {
-      out << "static inline const std::string HASH = \"" << options.Hash() << "\";\n";
+      out << "__attribute__((visibility(\"hidden\"))) static inline constexpr std::string_view "
+             "HASH = \""
+          << options.Hash() << "\";\n";
     }
   }
   GenerateNestedTypeDecls(out, interface, typenames, options);
@@ -1298,8 +1301,10 @@ void GenerateParcelClassDecl(CodeWriter& out, const ParcelableType& parcel,
 
   const string canonical_name = parcel.GetCanonicalName();
   out << "static const ::android::String16& getParcelableDescriptor() {\n"
-      << "  [[clang::no_destroy]] static const ::android::StaticString16 DESCRIPTOR (u\""
+      << "  [[clang::no_destroy]] static constexpr ::android::String16StaticStorage "
+         "static_DESCRIPTOR (u\""
       << canonical_name << "\");\n"
+      << "  [[clang::no_destroy]] static const ::android::String16 DESCRIPTOR(static_DESCRIPTOR);\n"
       << "  return DESCRIPTOR;\n"
       << "}\n";
 
@@ -1407,6 +1412,10 @@ void GenerateHeaderIncludes(CodeWriter& out, const AidlDefinedType& defined_type
       // turned off by default. Some interfaces inherited from the generated code use other tracing
       // functions and types which depend on this header.
       includes.insert(kTraceHeader);
+
+      if (!options.Hash().empty()) {
+        includes.insert("string_view");
+      }
 
       // For a nested interface, client/server classes are declared the same header as well.
       if (iface.GetParentType()) {

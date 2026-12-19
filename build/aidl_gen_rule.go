@@ -197,6 +197,24 @@ func (g *aidlGenRule) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 		g.genHeaderDeps = append(g.genHeaderDeps, headers...)
 	}
 
+	// Generate module-level 1:1 synthetic header for stable C++/NDK modules.
+	if (g.properties.Lang == langCpp || g.properties.Lang == langNdk || g.properties.Lang == langNdkPlatform) &&
+		g.properties.Version != "" && !proptools.Bool(g.properties.Unstable) {
+
+		headerName := g.properties.BaseName + ".h"
+		prefix := ""
+		if g.properties.Lang == langNdk || g.properties.Lang == langNdkPlatform {
+			prefix = "aidl"
+		}
+		moduleHeaderPath := g.genHeaderDir.Join(ctx, prefix, headerName)
+
+		macroName := "AIDL_VERSION_" + strings.ToUpper(strings.NewReplacer(".", "_", "-", "_").Replace(g.properties.BaseName))
+		content := fmt.Sprintf("#pragma once\n#define %s %s\n", macroName, g.properties.Version)
+
+		android.WriteFileRule(ctx, moduleHeaderPath, content)
+		g.genHeaderDeps = append(g.genHeaderDeps, moduleHeaderPath)
+	}
+
 	ctx.SetOutputFiles(g.genOutputs.Paths(), "")
 	// This is for the genrule aidl-golden-test-build-hook-gen to
 	// be able to check the generated header files for changes
@@ -217,7 +235,7 @@ func (g *aidlGenRule) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 	ctx.Build(pctx, android.BuildParams{
 		Rule:   aidlPhonyRule,
 		Output: android.PathForModuleOut(ctx, "timestamp"), // $out/timestamp
-		Inputs: g.genOutputs.Paths(),
+		Inputs: append(g.genOutputs.Paths(), g.genHeaderDeps...),
 	})
 
 	android.SetProvider(ctx, AidlGenruleInfoProvider, AidlGenruleInfo{
@@ -269,7 +287,7 @@ func (g *aidlGenRule) generateBuildActionsForSingleAidl(ctx android.ModuleContex
 		if !strings.HasPrefix(baseDir, ctx.Config().SoongOutDir()) {
 			hashFile := android.ExistentPathForSource(ctx, baseDir, ".hash")
 			if hashFile.Valid() {
-				tail, _, err := tail.GetValueAndDeps(ctx.Config())
+				tail, _, _, err := tail.GetValueAndDeps(ctx.Config())
 				if err != nil {
 					ctx.ModuleErrorf("%s", err)
 				}
@@ -325,7 +343,7 @@ func (g *aidlGenRule) generateBuildActionsForSingleAidl(ctx android.ModuleContex
 		}
 		hashFile := android.ExistentPathForSource(ctx, previousApiDir, ".hash")
 		if hashFile.Valid() {
-			tail, _, err := tail.GetValueAndDeps(ctx.Config())
+			tail, _, _, err := tail.GetValueAndDeps(ctx.Config())
 			if err != nil {
 				ctx.ModuleErrorf("%s", err)
 			}
@@ -440,8 +458,8 @@ func (g *aidlGenRule) GeneratedHeaderDirs() android.Paths {
 }
 
 func (g *aidlGenRule) DepsMutator(ctx android.BottomUpMutatorContext) {
-	ctx.AddReverseDependency(ctx.Module(), nil, aidlMetadataSingletonName)
 }
+
 func aidlGenFactory() android.Module {
 	g := &aidlGenRule{}
 	g.AddProperties(&g.properties)

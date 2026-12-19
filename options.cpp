@@ -16,6 +16,7 @@
 
 #include "options.h"
 
+#include <android-base/file.h>
 #include <android-base/logging.h>
 #include <android-base/parseint.h>
 #include <android-base/result.h>
@@ -276,7 +277,9 @@ Options Options::From(const vector<string>& args) {
 
 static std::string ComputeRawArgs(int argc, const char* const raw_argv[]) {
   std::vector<std::string> args;
-  for (int i = 0; i < argc; i++) {
+  // Remove the path from the executable to avoid differences between hosts.
+  args.push_back(android::base::Basename(raw_argv[0]));
+  for (int i = 1; i < argc; i++) {
     // First pass. This is mostly for devs to understand where files come from, and
     // there may be more complicated rules, but we can at least do better than the
     // typical paste that would break args with spaces in them.
@@ -298,6 +301,15 @@ Options Options::PlusImportDir(const std::string& import_dir) const {
   Options copy(*this);
   copy.import_dirs_.insert(ToCanonicalDirectory(import_dir));
   return copy;
+}
+
+bool Options::AddInputFile(const char* file) {
+  if (file && !*file) {
+    error_message_ << "Input file is empty" << endl;
+    return false;
+  }
+  input_files_.emplace_back(file);
+  return true;
 }
 
 Options::Options(int argc, const char* const raw_argv[], Options::Language default_lang)
@@ -448,7 +460,7 @@ Options::Options(int argc, const char* const raw_argv[], Options::Language defau
         break;
       }
       case 'm':
-        if (auto ret = MinSdkVersionFromString(Trim(optarg)); ret.ok()) {
+        if (auto ret = MinSdkVersionFromString(Trim(optarg)); ret.has_value()) {
           min_sdk_version_ = *ret;
         } else {
           error_message_ << ret.error();
@@ -518,7 +530,7 @@ Options::Options(int argc, const char* const raw_argv[], Options::Language defau
       return;
     }
     if (language_ == Options::Language::JAVA || language_ == Options::Language::RUST) {
-      input_files_.emplace_back(argv[optind++]);
+      if (!AddInputFile(argv[optind++])) return;
       if (argc - optind >= 1) {
         output_file_ = argv[optind++];
       } else if (output_dir_.empty()) {
@@ -534,7 +546,7 @@ Options::Options(int argc, const char* const raw_argv[], Options::Language defau
         output_file_ += (language_ == Options::Language::JAVA) ? ".java" : ".rs";
       }
     } else if (IsCppOutput()) {
-      input_files_.emplace_back(argv[optind++]);
+      if (!AddInputFile(argv[optind++])) return;
       if (argc - optind < 2) {
         error_message_ << "No HEADER_DIR or OUTPUT." << endl;
         return;
@@ -568,7 +580,7 @@ Options::Options(int argc, const char* const raw_argv[], Options::Language defau
       }
     }
     while (optind < argc) {
-      input_files_.emplace_back(argv[optind++]);
+      if (!AddInputFile(argv[optind++])) return;
     }
   }
 

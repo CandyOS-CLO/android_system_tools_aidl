@@ -305,6 +305,9 @@ void GenerateHeaderIncludes(CodeWriter& out, const AidlTypenames& types,
     void Visit(const AidlInterface& interface) override {
       AddCommonHeaders(interface);
       includes.insert("android/binder_interface_utils.h");
+      if (!options.Hash().empty()) {
+        includes.insert("string_view");
+      }
       if (options.GenLog()) {
         includes.insert("functional");
         includes.insert("chrono");
@@ -362,7 +365,8 @@ void GenerateHeaderIncludes(CodeWriter& out, const AidlTypenames& types,
   out << "\n";
 
   if (v.includes.count("cassert")) {
-    // TODO(b/31559095) bionic on host should define __assert2
+    // Fallback for non-Bionic host platforms (e.g., glibc) that do not define
+    // __assert2. See b/31559095 for context.
     out << "#ifndef __BIONIC__\n#define __assert2(a,b,c,d) ((void)0)\n#endif\n\n";
   }
 }
@@ -780,8 +784,8 @@ void GenerateClientSource(CodeWriter& out, const AidlTypenames& types,
   out << q_name << "::" << clazz << "(const ::ndk::SpAIBinder& binder) : BpCInterface(binder) {}\n";
   out << q_name << "::~" << clazz << "() {}\n";
   if (options.GenLog()) {
-    out << "std::function<void(const " << q_name << "::TransactionLog&)> " << q_name
-        << "::logFunc;\n";
+    out << "[[clang::no_destroy]] std::function<void(const " << q_name << "::TransactionLog&)> "
+        << q_name << "::logFunc;\n";
   }
   out << "\n";
   for (const auto& method : defined_type.GetMethods()) {
@@ -799,8 +803,8 @@ void GenerateServerSource(CodeWriter& out, const AidlTypenames& types,
   out << q_name << "::" << clazz << "() {}\n";
   out << q_name << "::~" << clazz << "() {}\n";
   if (options.GenLog()) {
-    out << "std::function<void(const " << q_name << "::TransactionLog&)> " << q_name
-        << "::logFunc;\n";
+    out << "[[clang::no_destroy]] std::function<void(const " << q_name << "::TransactionLog&)> "
+        << q_name << "::logFunc;\n";
   }
   out << "::ndk::SpAIBinder " << q_name << "::createBinder() {\n";
   out.Indent();
@@ -990,7 +994,7 @@ void GenerateClientClassDecl(CodeWriter& out, const AidlTypenames& types,
   }
   if (options.GenLog()) {
     out << cpp::kTransactionLogStruct;
-    out << "static std::function<void(const TransactionLog&)> logFunc;\n";
+    out << "[[clang::no_destroy]] static std::function<void(const TransactionLog&)> logFunc;\n";
   }
   out.Dedent();
   out << "};\n";
@@ -1093,7 +1097,7 @@ void GenerateServerClassDecl(CodeWriter& out, const AidlTypenames& types,
   }
   if (options.GenLog()) {
     out << cpp::kTransactionLogStruct;
-    out << "static std::function<void(const TransactionLog&)> logFunc;\n";
+    out << "[[clang::no_destroy]] static std::function<void(const TransactionLog&)> logFunc;\n";
   }
   out.Dedent();
   out << "protected:\n";
@@ -1117,7 +1121,8 @@ void GenerateServerHeader(CodeWriter& out, const AidlTypenames& types,
   // the same as the implementation version
   // See b/222347502 for context.
   out << "#include <cassert>\n\n";
-  // TODO(b/31559095) bionic on host should define __assert2
+  // Fallback for non-Bionic host platforms (e.g., glibc) that do not define
+  // __assert2. See b/31559095 for context.
   out << "#ifndef __BIONIC__\n#ifndef __assert2\n#define __assert2(a,b,c,d) "
          "((void)0)\n#endif\n#endif\n";
   out << "\n";
@@ -1156,10 +1161,12 @@ void GenerateInterfaceClassDecl(CodeWriter& out, const AidlTypenames& types,
   }
   if (!options.Hash().empty()) {
     if (options.IsLatestUnfrozenVersion()) {
-      out << "static inline const std::string " << kHash << " = true ? \"" << options.PreviousHash()
-          << "\" : \"" << options.Hash() << "\";\n";
+      out << "__attribute__((visibility(\"hidden\"))) static inline constexpr std::string_view "
+          << kHash << " = true ? \"" << options.PreviousHash() << "\" : \"" << options.Hash()
+          << "\";\n";
     } else {
-      out << "static inline const std::string " << kHash << " = \"" << options.Hash() << "\";\n";
+      out << "__attribute__((visibility(\"hidden\"))) static inline constexpr std::string_view "
+          << kHash << " = \"" << options.Hash() << "\";\n";
     }
   }
   for (const auto& method : defined_type.GetMethods()) {

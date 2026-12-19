@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/google/blueprint/pathtools"
 	"github.com/google/blueprint/proptools"
 
 	"android/soong/android"
@@ -88,7 +89,7 @@ func addCppLibrary(mctx android.DefaultableHookContext, i *aidlInterface, versio
 
 	importExportDependencies := []string{}
 	sharedLibDependency := commonProperties.Additional_shared_libraries
-	var headerLibs []string
+	headerLibs := commonProperties.Additional_header_libraries
 	var sdkVersion *string
 	var stl *string
 	var cpp_std *string
@@ -148,7 +149,7 @@ func addCppLibrary(mctx android.DefaultableHookContext, i *aidlInterface, versio
 	langProps.Aidl_internal_props.Version = version
 	langProps.Aidl_internal_props.Imports = i.getImportsForVersion(version)
 
-	mctx.CreateModule(wrapLibraryFactory(aidlCcModuleFactory, stability), langProps, &ccProperties{
+	mctx.CreateModule(wrapLibraryFactory(aidlCcModuleFactory, stability, i.properties.Unstable), langProps, &ccProperties{
 		Name: proptools.StringPtr(cppModuleGen),
 		Enabled: android.CreateSelectOsToBool(map[string]*bool{
 			"":       nil,
@@ -255,6 +256,7 @@ func addCppAnalyzerLibrary(mctx android.DefaultableHookContext, i *aidlInterface
 		Generated_headers:         []string{cppAnalyzerSourceGen},
 		Export_generated_headers:  []string{cppAnalyzerSourceGen},
 		Shared_libs:               append(append(importExportDependencies, i.versionedName(version)+"-"+langCpp), commonProperties.Additional_shared_libraries...),
+		Header_libs:               commonProperties.Additional_header_libraries,
 		Static_libs:               []string{"aidl-analyzer-main"},
 		Export_shared_lib_headers: importExportDependencies,
 		Cflags:                    append(addCflags, "-Wextra", "-Wall", "-Werror", "-Wextra-semi"),
@@ -263,7 +265,7 @@ func addCppAnalyzerLibrary(mctx android.DefaultableHookContext, i *aidlInterface
 		Target:                    targetProp,
 	}
 
-	mctx.CreateModule(wrapLibraryFactory(cc.BinaryFactory, stability), props)
+	mctx.CreateModule(wrapLibraryFactory(cc.BinaryFactory, stability, i.properties.Unstable), props)
 	return cppAnalyzerModuleGen
 }
 
@@ -317,7 +319,7 @@ func addJavaLibrary(mctx android.DefaultableHookContext, i *aidlInterface, versi
 	langProps.Aidl_internal_props.Version = version
 	langProps.Aidl_internal_props.Imports = i.getImportsForVersion(version)
 
-	mctx.CreateModule(wrapLibraryFactory(aidlJavaModuleFactory, stability), &javaProperties{
+	mctx.CreateModule(wrapLibraryFactory(aidlJavaModuleFactory, stability, i.properties.Unstable), &javaProperties{
 		Name:            proptools.StringPtr(javaModuleGen),
 		Installable:     proptools.BoolPtr(true),
 		Defaults:        []string{"aidl-java-module-defaults"},
@@ -325,6 +327,7 @@ func addJavaLibrary(mctx android.DefaultableHookContext, i *aidlInterface, versi
 		Srcs:            []string{":" + javaSourceGen},
 		Apex_available:  i.properties.Backend.Java.Apex_available,
 		Min_sdk_version: i.minSdkVersion(langJava),
+		Libs:            []string{"framework-annotations-lib"},
 		Static_libs:     i.properties.Backend.Java.Additional_libs,
 		Is_stubs_module: proptools.BoolPtr(true),
 	},
@@ -371,7 +374,7 @@ func addRustLibrary(mctx android.DefaultableHookContext, i *aidlInterface, versi
 	versionedRustName := fixRustName(i.versionedName(version))
 	rustCrateName := fixRustName(i.ModuleBase.Name())
 
-	mctx.CreateModule(wrapLibraryFactory(aidlRustLibraryFactory, stability), &rustProperties{
+	mctx.CreateModule(wrapLibraryFactory(aidlRustLibraryFactory, stability, i.properties.Unstable), &rustProperties{
 		Name: proptools.StringPtr(rustModuleGen),
 		Enabled: android.CreateSelectOsToBool(map[string]*bool{
 			"darwin": proptools.BoolPtr(false),
@@ -425,7 +428,7 @@ func (i *aidlInterface) srcsForVersion(mctx android.EarlyModuleContext, version 
 		return i.properties.Srcs, i.properties.Local_include_dir
 	} else {
 		aidlRoot = filepath.Join(aidlApiDir, i.ModuleBase.Name(), version)
-		full_paths, err := mctx.GlobWithDeps(filepath.Join(mctx.ModuleDir(), aidlRoot, "**/*.aidl"), nil)
+		full_paths, err := mctx.Glob(pathtools.GlobArgs{Pattern: filepath.Join(mctx.ModuleDir(), aidlRoot, "**/*.aidl")})
 		if err != nil {
 			panic(err)
 		}

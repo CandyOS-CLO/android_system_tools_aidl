@@ -139,6 +139,7 @@ cc_library_static {
         gen_location_hh: true,
         gen_position_hh: true,
     },
+    has_no_aidl_srcs: true,
     visibility: [":__subpackages__"],
 }
 
@@ -165,6 +166,7 @@ cc_binary_host {
         "libbase",
         "liblog",
     ],
+    has_no_aidl_srcs: true,
 }
 
 // Unit tests
@@ -437,6 +439,9 @@ aidl_interface {
         "tests/android/aidl/tests/nested/*.aidl",
         "tests/android/aidl/tests/unions/*.aidl",
     ],
+    imports: [
+        "aidl-fixedsize-transitive",
+    ],
     local_include_dir: "tests",
     backend: {
         cpp: {
@@ -464,6 +469,22 @@ aidl_interface {
             ],
         },
     },
+}
+
+aidl_interface {
+    name: "aidl-fixedsize-transitive",
+    local_include_dir: "tests",
+    backend: {
+        rust: {
+            enabled: true,
+            enable_no_std: true,
+        },
+    },
+    unstable: true,
+    flags: ["-Werror"],
+    srcs: [
+        "tests/android/aidl/tests/transitive/FixedSizeTransitive.aidl",
+    ],
 }
 
 aidl_interface {
@@ -966,6 +987,8 @@ genrule {
         ":aidl_test_loggable_interface-java-source",
         ":aidl_test_loggable_interface-ndk-source",
         ":aidl_test_loggable_interface-ndk-source{headers}",
+        ":aidl_test_loggable_interface-cpp-analyzer-source",
+        ":aidl_test_loggable_interface-cpp-analyzer-source{headers}",
         ":aidl-test-interface-permission-java-source",
         ":aidl-test-fixedsizearray-cpp-source",
         ":aidl-test-fixedsizearray-cpp-source{headers}",
@@ -973,8 +996,8 @@ genrule {
         ":aidl-test-fixedsizearray-ndk-source",
         ":aidl-test-fixedsizearray-ndk-source{headers}",
         ":aidl-test-fixedsizearray-rust-source",
-        ":aidl-test-interface-cpp-analyzer-source",
-        ":aidl-test-interface-cpp-analyzer-source{headers}",
+        ":aidl-fixedsize-transitive-cpp-source",
+        ":aidl-fixedsize-transitive-cpp-source{headers}",
         ":android.aidl.test.trunk-V1-cpp-source",
         ":android.aidl.test.trunk-V1-cpp-source{headers}",
         ":android.aidl.test.trunk-V2-cpp-source",

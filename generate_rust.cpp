@@ -1467,7 +1467,8 @@ void GenerateMetadataTrait(CodeWriter& out, const ParcelableType* parcel) {
   out << "}\n";
 }
 
-void GenerateWriteToTrait(CodeWriter& out, const AidlStructuredParcelable* parcel) {
+void GenerateWriteToTrait(CodeWriter& out, const AidlStructuredParcelable* parcel,
+                          const AidlTypenames&) {
   if (!parcel->IsFixedSize()) {
     return;
   }
@@ -1503,7 +1504,8 @@ void GenerateWriteToTrait(CodeWriter& out, const AidlStructuredParcelable* parce
   out << "}\n";
 }
 
-void GenerateWriteToTrait(CodeWriter& out, const AidlUnionDecl* parcel) {
+void GenerateWriteToTrait(CodeWriter& out, const AidlUnionDecl* parcel,
+                          const AidlTypenames& typenames) {
   if (!parcel->IsFixedSize()) {
     return;
   }
@@ -1515,6 +1517,12 @@ void GenerateWriteToTrait(CodeWriter& out, const AidlUnionDecl* parcel) {
   out << " {\n";
   out.Indent();
 
+  // The Tag enum is backed by i8 and might have padding bytes due to
+  // alignment of the union so write everything including the padding
+  // bytes by possibly upcasting it to tag_type
+  auto alignment = cpp::AlignmentOfDefinedType(*parcel, typenames, Options::Language::RUST);
+  AIDL_FATAL_IF(alignment == std::nullopt, *parcel);
+  std::string tag_type = "i" + std::to_string(*alignment * 8);
   for (const auto& method : {"write_to", "write_to_volatile"}) {
     // From the Rust reference:
     //   The representation of a primitive representation enum is a `repr(C)` union of
@@ -1530,14 +1538,19 @@ void GenerateWriteToTrait(CodeWriter& out, const AidlUnionDecl* parcel) {
     out << "// SAFETY: Per the Rust reference, the tag is always at offset 0\n";
     out << "// and matches the primitive type.\n";
     out << "// We assume that `target` is a correctly aligned pointer.\n";
-    out << "unsafe { self.tag()." << method << "(target.cast()) };\n";
+    out << "unsafe { (" << tag_type << "::from(self.tag().get()))." << method
+        << "(target.cast()) };\n";
     out << "match self {\n";
     out.Indent();
     for (const auto& variable : parcel->GetFields()) {
       out << "Self::r#" << variable->GetCapitalizedName() << "(payload) => {\n";
       out.Indent();
+      auto field_type = RustNameOf(variable->GetType(), typenames, StorageMode::PARCELABLE_FIELD,
+                                   parcel->IsVintfStability());
+      out << "let payload_ptr: *const " << field_type << " = core::ptr::from_ref(payload);\n";
+      out << "let self_ptr: *const Self = core::ptr::from_ref(self);\n";
       out << "// SAFETY: `payload` is the data inside the current variant of `self`.\n";
-      out << "let offset = unsafe { (&raw const payload).byte_offset_from(&raw const self) };\n";
+      out << "let offset = unsafe { payload_ptr.byte_offset_from(self_ptr) };\n";
       out << "// SAFETY: If `target` is correctly aligned and valid,\n";
       out << "// then `payload` should be as well.\n";
       out << "unsafe { binder::WriteTo::" << method
@@ -1576,7 +1589,7 @@ void GenerateRustParcel(CodeWriter* code_writer, const ParcelableType* parcel,
   GenerateParcelDefault(*code_writer, parcel, typenames);
   GenerateParcelableTrait(*code_writer, parcel, typenames);
   GenerateMetadataTrait(*code_writer, parcel);
-  GenerateWriteToTrait(*code_writer, parcel);
+  GenerateWriteToTrait(*code_writer, parcel, typenames);
 }
 
 void GenerateRustEnumDeclaration(CodeWriter* code_writer, const AidlEnumDeclaration* enum_decl,

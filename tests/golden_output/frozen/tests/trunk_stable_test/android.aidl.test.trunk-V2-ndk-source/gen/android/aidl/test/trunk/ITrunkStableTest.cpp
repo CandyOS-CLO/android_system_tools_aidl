@@ -1,6 +1,6 @@
 /*
  * This file is auto-generated.  DO NOT MODIFY.
- * Using: out/host/linux-x86/bin/aidl --lang=ndk -Weverything -Wno-missing-permission-annotation -Werror --structured --version 2 --hash notfrozen -t --min_sdk_version current --previous_api_dir=system/tools/aidl/tests/trunk_stable_test/aidl_api/android.aidl.test.trunk/1 --previous_hash c294a8f61da748b69ce6a09db92094e68c67614a --log --ninja -d out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/staging/android/aidl/test/trunk/ITrunkStableTest.cpp.d -h out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/staging -Nsystem/tools/aidl/tests/trunk_stable_test system/tools/aidl/tests/trunk_stable_test/android/aidl/test/trunk/ITrunkStableTest.aidl
+ * Using: aidl --lang=ndk -Weverything -Wno-missing-permission-annotation -Werror --structured --version 2 --hash notfrozen -t --min_sdk_version current --previous_api_dir=system/tools/aidl/tests/trunk_stable_test/aidl_api/android.aidl.test.trunk/1 --previous_hash c294a8f61da748b69ce6a09db92094e68c67614a --log --ninja -d out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/staging/android/aidl/test/trunk/ITrunkStableTest.cpp.d -h out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/tests/trunk_stable_test/android.aidl.test.trunk-V2-ndk-source/gen/staging -Nsystem/tools/aidl/tests/trunk_stable_test system/tools/aidl/tests/trunk_stable_test/android/aidl/test/trunk/ITrunkStableTest.aidl
  *
  * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
  * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
@@ -290,7 +290,7 @@ static AIBinder_Class* get_g_aidl_android_aidl_test_trunk_ITrunkStableTest_clazz
 
 BpTrunkStableTest::BpTrunkStableTest(const ::ndk::SpAIBinder& binder) : BpCInterface(binder) {}
 BpTrunkStableTest::~BpTrunkStableTest() {}
-std::function<void(const BpTrunkStableTest::TransactionLog&)> BpTrunkStableTest::logFunc;
+[[clang::no_destroy]] std::function<void(const BpTrunkStableTest::TransactionLog&)> BpTrunkStableTest::logFunc;
 
 ::ndk::ScopedAStatus BpTrunkStableTest::repeatParcelable(const ::aidl::android::aidl::test::trunk::ITrunkStableTest::MyParcelable& in_input, ::aidl::android::aidl::test::trunk::ITrunkStableTest::MyParcelable* _aidl_return) {
   binder_status_t _aidl_ret_status = STATUS_OK;
@@ -685,7 +685,7 @@ std::function<void(const BpTrunkStableTest::TransactionLog&)> BpTrunkStableTest:
 // Source for BnTrunkStableTest
 BnTrunkStableTest::BnTrunkStableTest() {}
 BnTrunkStableTest::~BnTrunkStableTest() {}
-std::function<void(const BnTrunkStableTest::TransactionLog&)> BnTrunkStableTest::logFunc;
+[[clang::no_destroy]] std::function<void(const BnTrunkStableTest::TransactionLog&)> BnTrunkStableTest::logFunc;
 ::ndk::SpAIBinder BnTrunkStableTest::createBinder() {
   AIBinder* binder = AIBinder_new(get_g_aidl_android_aidl_test_trunk_ITrunkStableTest_clazz(), static_cast<void*>(this));
   #ifdef BINDER_STABILITY_SUPPORT
@@ -1153,7 +1153,7 @@ static AIBinder_Class* get_g_aidl_android_aidl_test_trunk_ITrunkStableTest_IMyCa
 
 ITrunkStableTest::BpMyCallback::BpMyCallback(const ::ndk::SpAIBinder& binder) : BpCInterface(binder) {}
 ITrunkStableTest::BpMyCallback::~BpMyCallback() {}
-std::function<void(const ITrunkStableTest::BpMyCallback::TransactionLog&)> ITrunkStableTest::BpMyCallback::logFunc;
+[[clang::no_destroy]] std::function<void(const ITrunkStableTest::BpMyCallback::TransactionLog&)> ITrunkStableTest::BpMyCallback::logFunc;
 
 ::ndk::ScopedAStatus ITrunkStableTest::BpMyCallback::repeatParcelable(const ::aidl::android::aidl::test::trunk::ITrunkStableTest::MyParcelable& in_input, ::aidl::android::aidl::test::trunk::ITrunkStableTest::MyParcelable* _aidl_return) {
   binder_status_t _aidl_ret_status = STATUS_OK;
@@ -1497,7 +1497,7 @@ std::function<void(const ITrunkStableTest::BpMyCallback::TransactionLog&)> ITrun
 // Source for BnMyCallback
 ITrunkStableTest::BnMyCallback::BnMyCallback() {}
 ITrunkStableTest::BnMyCallback::~BnMyCallback() {}
-std::function<void(const ITrunkStableTest::BnMyCallback::TransactionLog&)> ITrunkStableTest::BnMyCallback::logFunc;
+[[clang::no_destroy]] std::function<void(const ITrunkStableTest::BnMyCallback::TransactionLog&)> ITrunkStableTest::BnMyCallback::logFunc;
 ::ndk::SpAIBinder ITrunkStableTest::BnMyCallback::createBinder() {
   AIBinder* binder = AIBinder_new(get_g_aidl_android_aidl_test_trunk_ITrunkStableTest_IMyCallback_clazz(), static_cast<void*>(this));
   #ifdef BINDER_STABILITY_SUPPORT

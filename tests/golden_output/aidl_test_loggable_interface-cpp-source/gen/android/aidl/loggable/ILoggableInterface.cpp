@@ -1,6 +1,6 @@
 /*
  * This file is auto-generated.  DO NOT MODIFY.
- * Using: out/host/linux-x86/bin/aidl --lang=cpp -Weverything -Wno-missing-permission-annotation -Werror --min_sdk_version current --log --ninja -d out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/staging/android/aidl/loggable/ILoggableInterface.cpp.d -h out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/staging -Nsystem/tools/aidl/tests system/tools/aidl/tests/android/aidl/loggable/ILoggableInterface.aidl
+ * Using: aidl --lang=cpp -Weverything -Wno-missing-permission-annotation -Werror --min_sdk_version current --log --ninja -d out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/staging/android/aidl/loggable/ILoggableInterface.cpp.d -h out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/include/staging -o out/soong/.intermediates/system/tools/aidl/aidl_test_loggable_interface-cpp-source/gen/staging -Nsystem/tools/aidl/tests system/tools/aidl/tests/android/aidl/loggable/ILoggableInterface.aidl
  *
  * DO NOT CHECK THIS FILE INTO A CODE TREE (e.g. git, etc..).
  * ALWAYS GENERATE THIS FILE FROM UPDATED AIDL COMPILER
@@ -29,7 +29,7 @@ BpLoggableInterface::BpLoggableInterface(const ::android::sp<::android::IBinder>
     : BpInterface<ILoggableInterface>(_aidl_impl){
 }
 
-std::function<void(const BpLoggableInterface::TransactionLog&)> BpLoggableInterface::logFunc;
+[[clang::no_destroy]] std::function<void(const BpLoggableInterface::TransactionLog&)> BpLoggableInterface::logFunc;
 
 ::android::binder::Status BpLoggableInterface::LogThis(bool boolValue, ::std::vector<bool>* boolArray, int8_t byteValue, ::std::vector<uint8_t>* byteArray, char16_t charValue, ::std::vector<char16_t>* charArray, int32_t intValue, ::std::vector<int32_t>* intArray, int64_t longValue, ::std::vector<int64_t>* longArray, float floatValue, ::std::vector<float>* floatArray, double doubleValue, ::std::vector<double>* doubleArray, const ::android::String16& stringValue, ::std::vector<::android::String16>* stringArray, ::std::vector<::android::String16>* listValue, const ::android::aidl::loggable::Data& dataValue, const ::android::sp<::android::IBinder>& binderValue, ::std::optional<::android::os::ParcelFileDescriptor>* pfdValue, ::std::vector<::android::os::ParcelFileDescriptor>* pfdArray, ::std::vector<::android::String16>* _aidl_return) {
   ::android::Parcel _aidl_data;
@@ -508,7 +508,7 @@ BnLoggableInterface::BnLoggableInterface()
   return _aidl_ret_status;
 }
 
-std::function<void(const BnLoggableInterface::TransactionLog&)> BnLoggableInterface::logFunc;
+[[clang::no_destroy]] std::function<void(const BnLoggableInterface::TransactionLog&)> BnLoggableInterface::logFunc;
 }  // namespace loggable
 }  // namespace aidl
 }  // namespace android
@@ -535,7 +535,7 @@ ILoggableInterface::BpSub::BpSub(const ::android::sp<::android::IBinder>& _aidl_
     : BpInterface<ISub>(_aidl_impl){
 }
 
-std::function<void(const ILoggableInterface::BpSub::TransactionLog&)> ILoggableInterface::BpSub::logFunc;
+[[clang::no_destroy]] std::function<void(const ILoggableInterface::BpSub::TransactionLog&)> ILoggableInterface::BpSub::logFunc;
 
 ::android::binder::Status ILoggableInterface::BpSub::Log(int32_t value) {
   ::android::Parcel _aidl_data;
@@ -673,7 +673,7 @@ ILoggableInterface::BnSub::BnSub()
   return _aidl_ret_status;
 }
 
-std::function<void(const ILoggableInterface::BnSub::TransactionLog&)> ILoggableInterface::BnSub::logFunc;
+[[clang::no_destroy]] std::function<void(const ILoggableInterface::BnSub::TransactionLog&)> ILoggableInterface::BnSub::logFunc;
 }  // namespace loggable
 }  // namespace aidl
 }  // namespace android
